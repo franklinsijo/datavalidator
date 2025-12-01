@@ -1,0 +1,126 @@
+# Sample configuration for Teradata to BigQuery data validation
+# This file demonstrates how to configure the data validator for multiple tables
+# with support for external schema files from DBC.columns and INFORMATION_SCHEMA
+
+global_settings:
+  chunk_size: 10000                    # Number of rows to process at once (for memory efficiency)
+  max_mismatches_to_report: 100        # Maximum number of detailed mismatches to include in reports
+  output_directory: 'reports'          # Directory where validation reports will be saved
+
+tables:
+  # Example 1: Using external schema files (RECOMMENDED for production)
+  - table_name: 'customer_master'
+    teradata_file: 'data/teradata/customer_export.csv'
+    bigquery_file: 'data/bigquery/customer_export.csv'
+    teradata_file_type: 'csv'          # 'csv' or 'tsv'
+    bigquery_file_type: 'csv'          # 'csv' or 'tsv'  
+    has_header: true                   # Whether files contain header row
+    chunk_size: 5000                   # Table-specific chunk size (overrides global)
+    
+    schema:
+      # External schema files from database metadata
+      teradata_schema_file: 'schema/dbc_columns_export.csv'      # DBC.columns export
+      bigquery_schema_file: 'schema/information_schema_export.csv' # INFORMATION_SCHEMA.COLUMNS export
+      
+      # Optional filters for schema files
+      teradata_database: 'PROD_DB'     # Filter DBC.columns by database name
+      bigquery_dataset: 'analytics'    # Filter INFORMATION_SCHEMA by dataset
+      
+      # Optional manual column mappings for mismatched names
+      column_mappings:
+        'CUST_ID': 'customer_id'        # Teradata column -> BigQuery column
+        'CUST_NAME': 'customer_name'
+        'REG_DATE': 'registration_date'
+        'ACTIVE_FLG': 'is_active'
+
+  # Example 2: Mixed approach - external schema with manual overrides
+  - table_name: 'product_inventory'
+    teradata_file: 'data/teradata/products.tsv'
+    bigquery_file: 'data/bigquery/products.tsv'
+    teradata_file_type: 'tsv'
+    bigquery_file_type: 'tsv'
+    has_header: true
+    
+    schema:
+      # Use external schema files
+      teradata_schema_file: 'schema/products_dbc_columns.csv'
+      bigquery_schema_file: 'schema/products_information_schema.csv'
+      
+      # Override specific column settings
+      column_overrides:
+        - name: 'internal_notes'        # Exclude sensitive columns
+          compare: false
+        - name: 'unit_price'           # Force specific data type
+          type: 'decimal'
+          compare: true
+
+  # Example 3: Traditional inline schema (backward compatibility)
+  - table_name: 'daily_transactions'
+    teradata_file: 'data/teradata/transactions_20241126.csv'
+    bigquery_file: 'data/bigquery/transactions_20241126.csv'
+    teradata_file_type: 'csv'
+    bigquery_file_type: 'csv'
+    has_header: true
+    
+    schema:
+      columns:                         # Traditional inline column definitions
+        - name: 'transaction_id'
+          type: 'string'
+          teradata_name: 'TXN_ID'
+          bigquery_name: 'transaction_id'
+          compare: true
+          
+        - name: 'customer_id'
+          type: 'integer'
+          teradata_name: 'CUST_ID'
+          bigquery_name: 'customer_id'
+          compare: true
+          
+        - name: 'transaction_amount'
+          type: 'decimal'
+          teradata_name: 'TXN_AMT'
+          bigquery_name: 'transaction_amount'
+          compare: true
+          
+        - name: 'transaction_date'
+          type: 'date'
+          teradata_name: 'TXN_DATE'
+          bigquery_name: 'transaction_date'
+          compare: true
+
+  # Example 4: Using only Teradata schema (when BigQuery follows same structure)
+  - table_name: 'reference_data'
+    teradata_file: 'data/teradata/ref_data.csv'
+    bigquery_file: 'data/bigquery/ref_data.csv'
+    teradata_file_type: 'csv'
+    bigquery_file_type: 'csv'
+    has_header: true
+    
+    schema:
+      teradata_schema_file: 'schema/ref_data_dbc_columns.csv'
+      # No BigQuery schema file - will assume BigQuery columns are lowercase Teradata columns
+
+# Schema File Formats:
+# 
+# DBC.columns export should contain these columns:
+# - DatabaseName, TableName, ColumnName, ColumnType, ColumnLength, Nullable, etc.
+#
+# INFORMATION_SCHEMA export should contain these columns:  
+# - table_catalog, table_schema, table_name, column_name, data_type, is_nullable, etc.
+#
+# Example commands to generate schema files:
+# 
+# Teradata (DBC.columns):
+# SELECT DatabaseName, TableName, ColumnName, ColumnType, ColumnLength, 
+#        Nullable, ColumnFormat, DefaultValue, ColumnTitle, ColumnId
+# FROM DBC.columns 
+# WHERE DatabaseName = 'your_database' AND TableName = 'your_table'
+# ORDER BY ColumnId;
+#
+# BigQuery (INFORMATION_SCHEMA):
+# SELECT table_catalog, table_schema, table_name, column_name, ordinal_position,
+#        is_nullable, data_type, column_default
+# FROM `project.dataset.INFORMATION_SCHEMA.COLUMNS`
+# WHERE table_name = 'your_table'
+# ORDER BY ordinal_position;
+

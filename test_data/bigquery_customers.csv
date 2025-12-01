@@ -1,0 +1,6 @@
+customer_id,customer_name,email_address,registration_date,account_balance,is_active,created_timestamp
+1001,John Smith,john.smith@email.com,2023-01-15,1500.50,true,2023-01-15 09:30:00
+1002,Jane Doe,jane.doe@email.com,2023-02-20,2750.00,true,2023-02-20 14:15:00
+1003,Bob Johnson,bob.johnson@email.com,2023-03-10,500.25,false,2023-03-10 11:45:00
+1004,Alice Brown,alice.brown@email.com,2023-04-05,0.00,true,2023-04-05 16:20:00
+1005,Charlie Wilson,charlie.wilson@email.com,2023-05-12,3200.76,true,2023-05-12 10:11:00

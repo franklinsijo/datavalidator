@@ -1,0 +1,8 @@
+table_catalog,table_schema,table_name,column_name,ordinal_position,is_nullable,data_type,column_default
+project-123,analytics,customer_master,customer_id,1,NO,INT64,
+project-123,analytics,customer_master,customer_name,2,YES,STRING,
+project-123,analytics,customer_master,email_address,3,YES,STRING,
+project-123,analytics,customer_master,registration_date,4,YES,DATE,
+project-123,analytics,customer_master,account_balance,5,YES,NUMERIC,
+project-123,analytics,customer_master,is_active,6,YES,BOOL,
+project-123,analytics,customer_master,created_timestamp,7,YES,TIMESTAMP,
